@@ -1,0 +1,41 @@
+services:
+  mulesoft:
+    image: mule-kernel:4.9.0
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM eclipse-temurin:17-jdk
+        ENV MULE_HOME=/opt/mule
+        ENV MULE_BASE=/opt/mule
+        RUN curl -fsSL https://repository.mulesoft.org/releases/org/mule/distributions/mule-standalone/4.9.0/mule-standalone-4.9.0.tar.gz -o /tmp/mule.tar.gz \
+            && mkdir -p /opt/mule \
+            && tar -xzf /tmp/mule.tar.gz --strip-components=1 -C /opt/mule \
+            && rm -f /tmp/mule.tar.gz
+        WORKDIR /opt/mule
+        EXPOSE 8081
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./target:/tmp/apps:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        rm -rf /opt/mule/apps/*
+        cp /tmp/apps/*-mule-application.jar /opt/mule/apps/
+        exec java \
+          -Dmule.home=/opt/mule \
+          -Dmule.base=/opt/mule \
+          -Dmule.bootstrap.container.wrapper.class=org.mule.runtime.module.boot.tanuki.internal.MuleContainerTanukiWrapper \
+          -Djava.net.preferIPv4Stack=TRUE \
+          -Dorg.quartz.scheduler.skipUpdateCheck=true \
+          -Dlog4j2.disable.jmx=true \
+          -Dpolyglot.engine.WarnInterpreterOnly=false \
+          -Djava.locale.providers=COMPAT,CLDR,SPI \
+          --module-path /opt/mule/lib/boot:/opt/mule/lib/boot/tanuki \
+          --add-modules java.se,org.mule.boot.tanuki,org.mule.runtime.jpms.utils,com.fasterxml.jackson.core \
+          --add-opens java.base/java.lang=org.mule.runtime.jpms.utils \
+          --add-opens java.base/java.lang.reflect=org.mule.runtime.jpms.utils \
+          --add-opens java.base/java.lang.invoke=org.mule.runtime.jpms.utils \
+          --add-opens java.sql/java.sql=org.mule.runtime.jpms.utils \
+          --module org.mule.boot/org.mule.runtime.module.reboot.MuleContainerBootstrap
