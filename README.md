@@ -1,10 +1,12 @@
-# mulesoft-example
+# Mule 4 Hello World for Testing a Spring Boot Migration
 
 [![Mule Runtime](https://img.shields.io/badge/Mule%20Runtime-4.9.0-00A0DF?logo=mulesoft&logoColor=white)](https://docs.mulesoft.com/)
 [![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)](https://bell-sw.com/)
 [![Maven](https://img.shields.io/badge/Maven-3.9.16-C71A36?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
 [![Docker Compose](https://img.shields.io/badge/Docker%20Compose-Mule%20Kernel-2496ED?logo=docker&logoColor=white)](compose.yaml)
 [![Testcontainers](https://img.shields.io/badge/Testcontainers-1.21.4-2496ED?logo=docker&logoColor=white)](src/test/java/dev/dashaun/e2e/HelloApiIT.java)
+
+**The short version:** `mulesoft-example` is a small MuleSoft Mule 4 application with contract tests that pass against the Mule runtime and, after migrating with [mule-to-spring-recipes](https://github.com/dashaun/mule-to-spring-recipes), against the Spring Boot application. Use it to try an OpenRewrite migration from Mule 4 to Spring Boot and check that the HTTP contract still holds. The story behind it is in [MuleSoft to Spring Boot with OpenRewrite, and When to Stop](https://dashaun.com/posts/mulesoft-to-spring-boot-openrewrite/).
 
 A standalone Mule 4 HTTP "Hello World" application packaged as a `mule-application`, complete with a Maven Wrapper, local Docker Compose runtime using open-source Mule Kernel 4.9.0, and runtime-agnostic Testcontainers end-to-end contract tests.
 
@@ -98,6 +100,24 @@ To target an existing local or remote deployment (such as `docker compose up` or
 | `getHelloReturns200WithJsonContentType` | `GET /hello` returns HTTP `200` with `Content-Type: application/json` |
 | `getHelloReturnsExpectedGreetingPayload` | `GET /hello` returns a valid JSON object with `message` equal to `"Hello from MuleSoft!"` |
 | `postHelloIsRejectedWithMethodNotAllowed` | `POST /hello` returns HTTP `405` |
+
+## How do I migrate this app to Spring Boot?
+
+[mule-to-spring-recipes](https://github.com/dashaun/mule-to-spring-recipes) migrates this application to Spring Boot 4 with the Spring Integration Java DSL. From the repository root, with the recipe's Maven repository configured as its [README](https://github.com/dashaun/mule-to-spring-recipes#maven-repository-and-coordinates) describes:
+
+```bash
+./mvnw org.openrewrite.maven:rewrite-maven-plugin:6.89.0:run \
+  -Drewrite.activeRecipes=dev.dashaun.MuleToSpringBootPipeline \
+  -Drewrite.recipeArtifactCoordinates=dev.dashaun:mule-to-spring-recipes:0.2.0
+```
+
+The recipe rewrites `pom.xml`, turns `hello-flow` into an `IntegrationFlow` bean, and deletes `src/main/mule` and `mule-artifact.json`. Then run the same contract tests against the migrated application:
+
+```bash
+./mvnw clean verify -Pe2e
+```
+
+Testcontainers finds the executable Spring Boot jar in `target/` and runs it in `eclipse-temurin:17-jdk`, and all three tests pass without any changes. The blog post [MuleSoft to Spring Boot with OpenRewrite, and When to Stop](https://dashaun.com/posts/mulesoft-to-spring-boot-openrewrite/) tells the story behind both repositories.
 
 ## Project Structure
 
